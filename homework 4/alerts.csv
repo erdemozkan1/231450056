@@ -1,0 +1,3 @@
+src_ip,method,url,attack,severity,action
+10.10.1.30,GET,/search?q=<script>alert(1)</script>,XSS,HIGH,BLOCK
+10.10.1.40,GET,/download?file=../../../etc/passwd,PATH_TRAVERSAL,MEDIUM,BLOCK

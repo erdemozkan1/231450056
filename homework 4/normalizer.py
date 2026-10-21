@@ -9,7 +9,7 @@ def normalize(value):
     #küçük harf yapma
     lower_value = decoded_value.lower()
 
-    normalized_value = re.sub(r'\s+','')
+    normalized_value = re.sub(r'\s+','',lower_value)
 
     return normalized_value.strip()
 
