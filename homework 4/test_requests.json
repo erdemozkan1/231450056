@@ -1,0 +1,65 @@
+[
+  {
+    "src_ip": "10.10.1.10",
+    "method": "GET",
+    "url": "/products?id=15"
+  },
+  {
+    "src_ip": "10.10.1.11",
+    "method": "GET",
+    "url": "/home"
+  },
+  {
+    "src_ip": "10.10.1.12",
+    "method": "GET",
+    "url": "/contact"
+  },
+  {
+    "src_ip": "10.10.1.20",
+    "method": "GET",
+    "url": "/products?id=1' OR 1=1--"
+  },
+  {
+    "src_ip": "10.10.1.21",
+    "method": "GET",
+    "url": "/login?user=admin' union select password from users--"
+  },
+  {
+    "src_ip": "10.10.1.22",
+    "method": "GET",
+    "url": "/products?id=1%27%20OR%201%3D1--"
+  },
+  {
+    "src_ip": "10.10.1.30",
+    "method": "GET",
+    "url": "/search?q=<script>alert(1)</script>"
+  },
+  {
+    "src_ip": "10.10.1.31",
+    "method": "GET",
+    "url": "/profile?bio=javascript:alert('xss')"
+  },
+  {
+    "src_ip": "10.10.1.40",
+    "method": "GET",
+    "url": "/download?file=../../../etc/passwd"
+  },
+  {
+    "src_ip": "10.10.1.41",
+    "method": "GET",
+    "url": "/images?path=..\\..\\windows\\system32"
+  },
+  {
+    "src_ip": "10.10.1.50",
+    "method": "GET",
+    "url": "/search?q=SQL UNION SELECT tutorial"
+  },
+  {
+    "method": "GET",
+    "url": "/missing-ip"
+  },
+  {
+    "src_ip": "10.10.1.60",
+    "method": "GET"
+  }
+]
