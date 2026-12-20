@@ -23,6 +23,8 @@ API başladıktan sonra tarayıcıdan veya ikinci terminalden aşağıdaki adres
 
 `--data-dir data/demo` ile iki alarmın da tetiklendiği sentetik örneği açabilirsiniz. Adım adım [canlı demo](docs/DEMO.md).
 
+Alarmları önem seviyesine göre filtrelemek için `/api/alerts?severity=high` adresini kullanın. `low`, `medium` ve `high` değerleri kabul edilir. Eşleşme yoksa boş liste, boş veya geçersiz değer ya da birden fazla `severity` parametresi varsa HTTP 400 döner.
+
 ## Mimari ve veri
 
 - `src/ingest.py`, ders paketindeki `data/auth.log` ve `data/web_access.log` satırlarını ayrıştırır. Eksik alan, geçersiz IP, hatalı zaman veya bozuk satır reddedilir. Boş satır atlanır. Kaynak başına toplam, işlenen, atlanan ve hatalı satırlar ayrı sayılır.
@@ -86,3 +88,5 @@ Bu tablo önerilen iş dağılımıdır. Tamamlanan kişisel katkılar gerçek f
 ## AI kullanımı
 
 Codex, yönergeyi çözümlemek, başlangıç uygulamasını ve testleri hazırlamak, demo ve dokümantasyonu yazmak için kullanıldı. Doğrulama, ders dosyalarının sayaçlarını kontrol ederek, pytest ile zaman penceresi ve risk sınırlarını ölçerek, üç API adresine yerel HTTP isteği atarak ve modelin kaydedilen tahminleri yeniden üretmesini karşılaştırarak yapıldı.
+
+Codex, alarm API'sine önem filtresini ve ilgili HTTP testini ekledi. Test eşleşen alarmları, boş sonucu, geçersiz parametreleri ve filtresiz isteği doğrular.

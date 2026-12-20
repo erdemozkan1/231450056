@@ -144,6 +144,31 @@ def test_real_http_endpoints(tmp_path, empty):
             worker.join()
 
 
+def test_alert_severity_filter_over_http():
+    with create_server(ROOT / "data" / "demo", port=0) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            base = f"http://127.0.0.1:{server.server_port}/api/alerts"
+            with urlopen(base + "?severity=high", timeout=3) as response:
+                alerts = json.load(response)
+                assert len(alerts) == 2
+                assert all(alert["severity"] == "high" for alert in alerts)
+            with urlopen(base + "?severity=low", timeout=3) as response:
+                assert json.load(response) == []
+            for query in ("severity=unknown", "severity=", "severity=high&severity=low"):
+                with pytest.raises(HTTPError) as problem:
+                    urlopen(base + "?" + query, timeout=3)
+                with problem.value as response:
+                    assert response.code == 400
+                    assert "severity" in json.load(response)["error"]
+            with urlopen(base, timeout=3) as response:
+                assert json.load(response) == alerts
+        finally:
+            server.shutdown()
+            worker.join()
+
+
 def test_reproducible_ml_and_saved_predictions(tmp_path):
     generate(tmp_path)
     for name in ("synthetic_events.jsonl", "synthetic_labels.csv"):

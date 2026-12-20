@@ -4,7 +4,7 @@ from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .analysis import ROOT, analyze
 
@@ -16,15 +16,27 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
-            endpoint = urlsplit(self.path).path
+            url = urlsplit(self.path)
         except ValueError:
             self.respond(400, {"error": "Geçersiz istek adresi."})
             return
-        key = endpoint.removeprefix("/api/")
-        if endpoint.startswith("/api/") and key in self.results:
+        key = url.path.removeprefix("/api/")
+        if url.path == "/api/alerts":
+            self.respond_to_alerts(url.query)
+        elif url.path.startswith("/api/") and key in self.results:
             self.respond(200, self.results[key])
         else:
             self.respond(404, {"error": "Endpoint bulunamadı."})
+
+    def respond_to_alerts(self, query):
+        alerts = self.results["alerts"]
+        levels = parse_qs(query, keep_blank_values=True).get("severity")
+        if levels is not None:
+            if len(levels) != 1 or levels[0] not in {"low", "medium", "high"}:
+                self.respond(400, {"error": "severity tek bir low, medium veya high değeri olmalıdır."})
+                return
+            alerts = [alert for alert in alerts if alert["severity"] == levels[0]]
+        self.respond(200, alerts)
 
     def respond(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
