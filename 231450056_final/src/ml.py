@@ -171,3 +171,5 @@ if __name__ == "__main__":
     print("Farklı tahmin sayısı:", result["disagreement_count"])
     if result["sample_disagreements"]:
         print("Örnek farklılık:", result["sample_disagreements"][0])
+
+# Model çıktısı: models/random_forest.joblib
