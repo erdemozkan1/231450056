@@ -37,3 +37,25 @@ def parse_auth(line):
         "event_type": "FAILED_LOGIN" if status == "FAILED" else "SUCCESS_LOGIN",
         "severity": "medium" if status == "FAILED" else "low",
     }
+def read_auth_log(path):
+    events = []
+    counts = {"total": 0, "processed": 0, "skipped": 0, "invalid": 0}
+
+    with open(path, encoding="utf-8") as log_file:
+        for line in log_file:
+            counts["total"] += 1
+
+            if not line.strip():
+                counts["skipped"] += 1
+                continue
+
+            try:
+                event = parse_auth(line)
+            except ValueError:
+                counts["invalid"] += 1
+                continue
+
+            events.append(event)
+            counts["processed"] += 1
+
+    return events, counts
