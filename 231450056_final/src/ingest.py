@@ -161,3 +161,5 @@ if __name__ == "__main__":
     print(f"Toplam olay: {len(events)}")
     if events:
         print("İlk olay:", events[0])
+
+# Not: İleride web_access.log eklenirse buraya ayrıştırıcı dahil edilebilir.
