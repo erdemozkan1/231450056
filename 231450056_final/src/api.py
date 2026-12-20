@@ -52,3 +52,8 @@ def get_stats() -> Dict[str, Any]:
 def get_risky_entities() -> List[Dict[str, Any]]:
     results = get_pipeline_results()
     return results["risks"]
+
+
+@app.get("/api/health")
+def health_check() -> Dict[str, str]:
+    return {"status": "ok"}
