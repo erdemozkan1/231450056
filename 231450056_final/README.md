@@ -21,3 +21,4 @@ Bu proje, Yazılım Laboratuvarı I final projesi kapsamında geliştirilmiş ha
 ## Kurulum
 ```bash
 pip install -r 231450056_final/requirements.txt
+- `GET /api/health`: API sağlık kontrolü
