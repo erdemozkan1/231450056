@@ -144,3 +144,9 @@ def test_api_endpoints_return_data():
     assert isinstance(risks, list)
     assert "total_events" in stats
     assert "total_alerts" in stats
+
+
+def test_ml_artifacts_exist():
+    assert (ROOT_DIR / "data" / "synthetic_ml_dataset.csv").exists()
+    assert (ROOT_DIR / "models" / "random_forest.joblib").exists()
+    assert (ROOT_DIR / "output" / "ml_report.json").exists()
