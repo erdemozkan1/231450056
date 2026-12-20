@@ -17,9 +17,9 @@ def test_parse_auth_log_handles_invalid_lines(tmp_path: Path):
         "\n".join(
             [
                 "2026-09-21T09:00:00 src_ip=10.10.1.12 user=ali event=LOGIN status=FAILED",
+                "",
                 "BOZUK_SATIR",
                 "2026-09-21T09:01:00 src_ip=999.999.1.1 user=ali event=LOGIN status=FAILED",
-                "",
             ]
         ),
         encoding="utf-8",
@@ -31,6 +31,7 @@ def test_parse_auth_log_handles_invalid_lines(tmp_path: Path):
     assert stats["processed"] == 1
     assert stats["invalid"] == 2
     assert stats["skipped"] == 1
+
 
 
 def test_parse_events_jsonl_handles_invalid_json(tmp_path: Path):
