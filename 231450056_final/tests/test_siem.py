@@ -150,3 +150,8 @@ def test_ml_artifacts_exist():
     assert (ROOT_DIR / "data" / "synthetic_ml_dataset.csv").exists()
     assert (ROOT_DIR / "models" / "random_forest.joblib").exists()
     assert (ROOT_DIR / "output" / "ml_report.json").exists()
+
+
+def test_api_health():
+    from api import health_check
+    assert health_check() == {"status": "ok"}
