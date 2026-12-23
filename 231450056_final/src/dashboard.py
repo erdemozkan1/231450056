@@ -1,94 +1,138 @@
+"""FastAPI'nin gerçek sonuçlarını ve üretilmiş ML raporunu gösteren Streamlit arayüzü."""
+import json
+from pathlib import Path
+import sys
+
+import httpx
 import pandas as pd
-import requests
 import streamlit as st
 
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from src.ml import train_and_evaluate
+
 API_BASE = "http://127.0.0.1:8000"
+REPORT = ROOT / "output" / "ml_report.json"
 
-st.set_page_config(page_title="Mini SIEM Dashboard", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="Mini SIEM ve Risk Analitiği", page_icon="🛡️", layout="wide")
+st.title("Mini SIEM ve Risk Analitiği Platformu")
+st.caption("Yazılım Laboratuvarı I · Final Projesi 1")
 
-st.title("🛡️ Mini SIEM ve Risk Analitiği Platformu")
-st.caption("Canlı FastAPI verisiyle çalışan Streamlit dashboard")
+siem_tab, ml_tab = st.tabs(["Güvenlik olayları ve risk", "Makine öğrenmesi"])
 
+with siem_tab:
+    st.button("Verileri yenile")
+    try:
+        with httpx.Client(timeout=10, trust_env=False) as client:
+            stats_res = client.get(API_BASE + "/api/stats")
+            alerts_res = client.get(API_BASE + "/api/alerts")
+            risks_res = client.get(API_BASE + "/api/risky-entities")
+            for response in (stats_res, alerts_res, risks_res):
+                response.raise_for_status()
+            stats, alerts, risks = stats_res.json(), alerts_res.json(), risks_res.json()
+    except (httpx.HTTPError, ValueError):
+        st.error("FastAPI'ye bağlanılamadı. Proje klasöründe aşağıdaki komutla API'yi başlatın.")
+        st.code("python -m uvicorn src.api:app --host 127.0.0.1 --port 8000")
+    else:
+        st.success("FastAPI bağlantısı hazır")
+        cols = st.columns(4)
+        cols[0].metric("Toplam olay", stats["total_events"])
+        cols[1].metric("Tekil alarm", stats["total_alerts"])
+        cols[2].metric("İzlenen IP", len(risks))
+        cols[3].metric("En yüksek risk", max((r["risk_score"] for r in risks), default=0))
 
-def fetch_json(endpoint: str):
-    resp = requests.get(f"{API_BASE}{endpoint}", timeout=5)
-    resp.raise_for_status()
-    return resp.json()
+        left, right = st.columns(2)
+        with left:
+            for title, key in [("En aktif kaynak IP'ler", "top_source_ips"), ("Olay türü dağılımı", "event_type_distribution")]:
+                st.subheader(title)
+                values = stats[key]
+                if values:
+                    st.bar_chart(pd.DataFrame.from_dict(values, orient="index", columns=["Olay sayısı"]))
+                else:
+                    st.info("Veri yok.")
+        with right:
+            st.subheader("Önem derecesi dağılımı")
+            if stats["severity_distribution"]:
+                st.bar_chart(pd.DataFrame.from_dict(stats["severity_distribution"], orient="index", columns=["Olay sayısı"]))
+            else:
+                st.info("Veri yok.")
+            st.subheader("10 dakikalık olay sayısı")
+            if stats["events_per_10min"]:
+                frame = pd.DataFrame.from_dict(stats["events_per_10min"], orient="index", columns=["Olay sayısı"])
+                frame.index = pd.to_datetime(frame.index, utc=True)
+                st.line_chart(frame)
+            else:
+                st.info("Veri yok.")
 
+        st.subheader("Kaynak dosyaların işlenme durumu")
+        if stats["ingest_report"]:
+            st.dataframe(pd.DataFrame.from_dict(stats["ingest_report"], orient="index"), use_container_width=True)
+        st.subheader("Korelasyon alarmları")
+        if alerts:
+            st.dataframe(pd.DataFrame(alerts), use_container_width=True, hide_index=True)
+        else:
+            st.info("Alarm bulunmuyor.")
+        st.subheader("Riskli varlıklar ve puan gerekçeleri")
+        if risks:
+            st.dataframe(pd.DataFrame(risks), use_container_width=True, hide_index=True)
+        else:
+            st.info("Risk hesaplanmış IP bulunmuyor.")
 
-if st.button("Verileri Yenile"):
-    st.rerun()
-
-try:
-    health = fetch_json("/api/health")
-    stats = fetch_json("/api/stats")
-    alerts = fetch_json("/api/alerts")
-    risks = fetch_json("/api/risky-entities")
-except Exception as e:
-    st.error(f"API bağlantısı kurulamadı: {e}")
-    st.info("Önce ayrı bir terminalde şu komutu çalıştır:\n\nuvicorn api:app --reload --app-dir 231450056_final/src")
-    st.stop()
-
-st.success(f"API Durumu: {health.get('status', 'unknown').upper()}")
-
-# Özet Metrik Kartları
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Toplam Olay", stats.get("total_events", 0))
-col2.metric("Üretilen Alarm", stats.get("total_alerts", 0))
-col3.metric("İzlenen IP", len(risks))
-col4.metric("En Yüksek Risk Skoru", risks[0]["risk_score"] if risks else 0)
-
-st.divider()
-
-# Grafikler (2 sütun)
-c1, c2 = st.columns(2)
-with c1:
-    st.subheader("Olay Türü Dağılımı")
-    et_df = pd.DataFrame(
-        list(stats.get("event_type_distribution", {}).items()),
-        columns=["Olay Türü", "Sayı"],
-    )
-    if not et_df.empty:
-        st.bar_chart(et_df.set_index("Olay Türü"))
-
-with c2:
-    st.subheader("Önem Derecesi Dağılımı")
-    sev_df = pd.DataFrame(
-        list(stats.get("severity_distribution", {}).items()),
-        columns=["Önem", "Sayı"],
-    )
-    if not sev_df.empty:
-        st.bar_chart(sev_df.set_index("Önem"))
-
-# Zaman bazlı olay grafiği
-st.subheader("Zaman Bazlı Olay Sayısı (10 dk'lık dilimler)")
-ts_data = stats.get("events_per_10min", {})
-if ts_data:
-    ts_df = pd.DataFrame(list(ts_data.items()), columns=["Zaman", "Olay Sayısı"])
-    st.line_chart(ts_df.set_index("Zaman"))
-
-st.divider()
-
-# Alarmlar Tablosu
-st.subheader("🚨 Korelasyon Alarmları")
-if alerts:
-    st.dataframe(pd.DataFrame(alerts), use_container_width=True)
-else:
-    st.info("Henüz alarm yok.")
-
-# Riskli IP'ler Tablosu
-st.subheader("⚠️ En Riskli IP'ler ve Gerekçeleri")
-if risks:
-    risk_rows = []
-    for r in risks:
-        risk_rows.append(
-            {
-                "IP": r["entity"],
-                "Risk Skoru": r["risk_score"],
-                "Olay Sayısı": r["event_count"],
-                "Başarısız Giriş": r["failed_login_count"],
-                "Kaynaklar": ", ".join(r.get("sources", [])),
-                "Gerekçeler": " | ".join(r.get("reasons", [])),
+with ml_tab:
+    st.caption("Aynı 10 dakikalık IP senaryoları üzerinde Random Forest, XGBoost ve gerçek korelasyon kurallarının karşılaştırması.")
+    if st.button("Modelleri eğit ve raporu yenile", type="primary"):
+        try:
+            with st.spinner("Modeller eğitiliyor ve test ediliyor…"):
+                train_and_evaluate(ROOT)
+            st.success("ML raporu güncellendi.")
+        except (OSError, ValueError, RuntimeError):
+            st.error("Model eğitimi tamamlanamadı. Veri ve bağımlılık dosyalarını kontrol edin.")
+    if REPORT.is_file():
+        try:
+            report = json.loads(REPORT.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            st.warning("ML raporu okunamadı; yeniden eğitim başlatın.")
+        else:
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Sentetik örnek", report["dataset_size"])
+            c2.metric("Eğitim", report["train_size"])
+            c3.metric("Test", report["test_size"])
+            models = {
+                "Random Forest": report["ml_metrics"],
+                "XGBoost": report["xgboost_metrics"],
+                "Kural tabanlı": report["rule_based_metrics"],
             }
-        )
-    st.dataframe(pd.DataFrame(risk_rows), use_container_width=True)
+            st.subheader("Test performansı")
+            metrics = pd.DataFrame({name: {label: value[key] for key, label in [
+                ("accuracy", "Accuracy"), ("precision", "Precision"), ("recall", "Recall"), ("f1", "F1")]}
+                for name, value in models.items()})
+            st.dataframe((metrics * 100).round(2), use_container_width=True)
+            st.bar_chart(metrics)
+            st.caption("Sentetik test sonuçları gerçek ortamda garanti edilen doğruluk değildir.")
+            st.subheader("Confusion matrix")
+            for column, (name, result) in zip(st.columns(3), models.items()):
+                with column:
+                    st.write(name)
+                    st.dataframe(pd.DataFrame(result["confusion_matrix"],
+                        index=["Gerçek NORMAL", "Gerçek SUSPICIOUS"],
+                        columns=["Tahmin NORMAL", "Tahmin SUSPICIOUS"]), use_container_width=True)
+            st.subheader("Özellik önemi")
+            importance = pd.DataFrame({"Random Forest": report["feature_importance"],
+                                       "XGBoost": report["xgboost_feature_importance"]})
+            st.bar_chart(importance)
+            st.subheader("Farklı kararlar ve hata örnekleri")
+            for name, compare_key, error_key in [
+                ("Random Forest", "sample_disagreements", "sample_ml_errors"),
+                ("XGBoost", "xgboost_sample_disagreements", "xgboost_sample_errors"),
+            ]:
+                with st.expander(name):
+                    for example in report[compare_key][:1]:
+                        st.write(example["explanation"])
+                    for example in report[error_key][:1]:
+                        st.write(example["error_type"] + ": " + example["explanation"])
+            st.subheader("Ham loglardan IP ve zaman penceresi tahminleri")
+            st.caption("Etiketsiz loglarda bu tahminler güvenlik göstergesidir; doğruluk ölçümü değildir.")
+            st.dataframe(pd.DataFrame(report["log_window_predictions"]), use_container_width=True, hide_index=True)
+    else:
+        st.info("Model raporu henüz bulunmuyor. Yukarıdan eğitimi başlatın.")

@@ -1,20 +1,31 @@
 {
   "dataset_size": 300,
-  "train_size": 225,
-  "test_size": 75,
+  "train_size": 234,
+  "test_size": 66,
+  "window_minutes": 10,
+  "label_source": "Bağımsız sentetik normal/saldırı senaryoları; kural çıktısı değildir.",
+  "split_method": "GroupShuffleSplit; eşit özellik profilleri aynı bölümde, IP'ler benzersiz.",
+  "train_label_counts": {
+    "NORMAL": 122,
+    "SUSPICIOUS": 112
+  },
+  "test_label_counts": {
+    "SUSPICIOUS": 38,
+    "NORMAL": 28
+  },
   "ml_metrics": {
-    "accuracy": 1.0,
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1": 1.0,
+    "accuracy": 0.8485,
+    "precision": 0.8889,
+    "recall": 0.8421,
+    "f1": 0.8649,
     "confusion_matrix": [
       [
-        38,
-        0
+        24,
+        4
       ],
       [
-        0,
-        37
+        6,
+        32
       ]
     ],
     "labels_order": [
@@ -23,18 +34,38 @@
     ]
   },
   "rule_based_metrics": {
-    "accuracy": 0.84,
-    "precision": 1.0,
-    "recall": 0.6757,
-    "f1": 0.8065,
+    "accuracy": 0.7273,
+    "precision": 0.7381,
+    "recall": 0.8158,
+    "f1": 0.775,
     "confusion_matrix": [
       [
-        38,
-        0
+        17,
+        11
       ],
       [
-        12,
-        25
+        7,
+        31
+      ]
+    ],
+    "labels_order": [
+      "NORMAL",
+      "SUSPICIOUS"
+    ]
+  },
+  "xgboost_metrics": {
+    "accuracy": 0.7727,
+    "precision": 0.8108,
+    "recall": 0.7895,
+    "f1": 0.8,
+    "confusion_matrix": [
+      [
+        21,
+        7
+      ],
+      [
+        8,
+        30
       ]
     ],
     "labels_order": [
@@ -43,45 +74,1608 @@
     ]
   },
   "feature_importance": {
-    "failed_login_count": 0.1817,
-    "web_alert_count": 0.2032,
-    "event_count": 0.0584,
-    "high_severity_count": 0.5567
+    "failed_login_count": 0.3353,
+    "web_alert_count": 0.1645,
+    "event_count": 0.3575,
+    "high_severity_count": 0.1427
   },
-  "disagreement_count": 12,
+  "xgboost_feature_importance": {
+    "failed_login_count": 0.3434,
+    "web_alert_count": 0.3419,
+    "event_count": 0.3147,
+    "high_severity_count": 0.0
+  },
+  "xgboost_disagreement_count": 13,
+  "xgboost_sample_disagreements": [
+    {
+      "entity": "10.20.0.245",
+      "scenario": "normal_login",
+      "features": {
+        "failed_login_count": 1,
+        "web_alert_count": 0,
+        "event_count": 12,
+        "high_severity_count": 0
+      },
+      "actual": "NORMAL",
+      "rule_based": "NORMAL",
+      "triggered_rules": [],
+      "ml_prediction": "SUSPICIOUS",
+      "explanation": "Etiket, bağımsız normal_login senaryosuna göre NORMAL. 1 başarısız giriş, 0 WEB belirtisi, 12 toplam olay ve 0 yüksek önem vardır. Kural sonucu NORMAL (tetiklenen: hiçbiri); kurallar kesin zaman/eşik ilişkilerine bakar. XGBoost SUSPICIOUS dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir."
+    },
+    {
+      "entity": "10.20.0.23",
+      "scenario": "mistyped_password",
+      "features": {
+        "failed_login_count": 7,
+        "web_alert_count": 0,
+        "event_count": 13,
+        "high_severity_count": 0
+      },
+      "actual": "NORMAL",
+      "rule_based": "SUSPICIOUS",
+      "triggered_rules": [
+        "BRUTE_FORCE"
+      ],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız mistyped_password senaryosuna göre NORMAL. 7 başarısız giriş, 0 WEB belirtisi, 13 toplam olay ve 0 yüksek önem vardır. Kural sonucu SUSPICIOUS (tetiklenen: BRUTE_FORCE); kurallar kesin zaman/eşik ilişkilerine bakar. XGBoost NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir."
+    },
+    {
+      "entity": "10.20.0.36",
+      "scenario": "overlap",
+      "features": {
+        "failed_login_count": 4,
+        "web_alert_count": 2,
+        "event_count": 16,
+        "high_severity_count": 2
+      },
+      "actual": "SUSPICIOUS",
+      "rule_based": "SUSPICIOUS",
+      "triggered_rules": [
+        "MULTI_SOURCE_ATTACK"
+      ],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız overlap senaryosuna göre SUSPICIOUS. 4 başarısız giriş, 2 WEB belirtisi, 16 toplam olay ve 2 yüksek önem vardır. Kural sonucu SUSPICIOUS (tetiklenen: MULTI_SOURCE_ATTACK); kurallar kesin zaman/eşik ilişkilerine bakar. XGBoost NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir."
+    }
+  ],
+  "xgboost_error_count": 15,
+  "xgboost_sample_errors": [
+    {
+      "entity": "10.20.1.32",
+      "scenario": "low_signal",
+      "features": {
+        "failed_login_count": 4,
+        "web_alert_count": 0,
+        "event_count": 11,
+        "high_severity_count": 0
+      },
+      "actual": "SUSPICIOUS",
+      "rule_based": "NORMAL",
+      "triggered_rules": [],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız low_signal senaryosuna göre SUSPICIOUS. 4 başarısız giriş, 0 WEB belirtisi, 11 toplam olay ve 0 yüksek önem vardır. Kural sonucu NORMAL (tetiklenen: hiçbiri); kurallar kesin zaman/eşik ilişkilerine bakar. XGBoost NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir.",
+      "error_type": "FALSE_NEGATIVE"
+    },
+    {
+      "entity": "10.20.0.245",
+      "scenario": "normal_login",
+      "features": {
+        "failed_login_count": 1,
+        "web_alert_count": 0,
+        "event_count": 12,
+        "high_severity_count": 0
+      },
+      "actual": "NORMAL",
+      "rule_based": "NORMAL",
+      "triggered_rules": [],
+      "ml_prediction": "SUSPICIOUS",
+      "explanation": "Etiket, bağımsız normal_login senaryosuna göre NORMAL. 1 başarısız giriş, 0 WEB belirtisi, 12 toplam olay ve 0 yüksek önem vardır. Kural sonucu NORMAL (tetiklenen: hiçbiri); kurallar kesin zaman/eşik ilişkilerine bakar. XGBoost SUSPICIOUS dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir.",
+      "error_type": "FALSE_POSITIVE"
+    },
+    {
+      "entity": "10.20.0.154",
+      "scenario": "overlap",
+      "features": {
+        "failed_login_count": 2,
+        "web_alert_count": 0,
+        "event_count": 14,
+        "high_severity_count": 0
+      },
+      "actual": "SUSPICIOUS",
+      "rule_based": "NORMAL",
+      "triggered_rules": [],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız overlap senaryosuna göre SUSPICIOUS. 2 başarısız giriş, 0 WEB belirtisi, 14 toplam olay ve 0 yüksek önem vardır. Kural sonucu NORMAL (tetiklenen: hiçbiri); kurallar kesin zaman/eşik ilişkilerine bakar. XGBoost NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir.",
+      "error_type": "FALSE_NEGATIVE"
+    }
+  ],
+  "disagreement_count": 10,
   "sample_disagreements": [
     {
+      "entity": "10.20.0.23",
+      "scenario": "mistyped_password",
       "features": {
-        "failed_login_count": 3,
-        "web_alert_count": 1,
-        "event_count": 16,
-        "high_severity_count": 4
-      },
-      "actual": "SUSPICIOUS",
-      "rule_based": "NORMAL",
-      "ml_prediction": "SUSPICIOUS"
-    },
-    {
-      "features": {
-        "failed_login_count": 3,
-        "web_alert_count": 1,
+        "failed_login_count": 7,
+        "web_alert_count": 0,
         "event_count": 13,
-        "high_severity_count": 4
+        "high_severity_count": 0
       },
-      "actual": "SUSPICIOUS",
-      "rule_based": "NORMAL",
-      "ml_prediction": "SUSPICIOUS"
+      "actual": "NORMAL",
+      "rule_based": "SUSPICIOUS",
+      "triggered_rules": [
+        "BRUTE_FORCE"
+      ],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız mistyped_password senaryosuna göre NORMAL. 7 başarısız giriş, 0 WEB belirtisi, 13 toplam olay ve 0 yüksek önem vardır. Kural sonucu SUSPICIOUS (tetiklenen: BRUTE_FORCE); kurallar kesin zaman/eşik ilişkilerine bakar. Random Forest NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir."
     },
     {
+      "entity": "10.20.0.232",
+      "scenario": "overlap",
       "features": {
-        "failed_login_count": 3,
-        "web_alert_count": 1,
+        "failed_login_count": 2,
+        "web_alert_count": 2,
         "event_count": 10,
-        "high_severity_count": 4
+        "high_severity_count": 2
+      },
+      "actual": "SUSPICIOUS",
+      "rule_based": "SUSPICIOUS",
+      "triggered_rules": [
+        "MULTI_SOURCE_ATTACK"
+      ],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız overlap senaryosuna göre SUSPICIOUS. 2 başarısız giriş, 2 WEB belirtisi, 10 toplam olay ve 2 yüksek önem vardır. Kural sonucu SUSPICIOUS (tetiklenen: MULTI_SOURCE_ATTACK); kurallar kesin zaman/eşik ilişkilerine bakar. Random Forest NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir."
+    },
+    {
+      "entity": "10.20.1.41",
+      "scenario": "overlap",
+      "features": {
+        "failed_login_count": 2,
+        "web_alert_count": 2,
+        "event_count": 9,
+        "high_severity_count": 2
+      },
+      "actual": "NORMAL",
+      "rule_based": "SUSPICIOUS",
+      "triggered_rules": [
+        "MULTI_SOURCE_ATTACK"
+      ],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız overlap senaryosuna göre NORMAL. 2 başarısız giriş, 2 WEB belirtisi, 9 toplam olay ve 2 yüksek önem vardır. Kural sonucu SUSPICIOUS (tetiklenen: MULTI_SOURCE_ATTACK); kurallar kesin zaman/eşik ilişkilerine bakar. Random Forest NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir."
+    }
+  ],
+  "ml_error_count": 10,
+  "sample_ml_errors": [
+    {
+      "entity": "10.20.1.32",
+      "scenario": "low_signal",
+      "features": {
+        "failed_login_count": 4,
+        "web_alert_count": 0,
+        "event_count": 11,
+        "high_severity_count": 0
       },
       "actual": "SUSPICIOUS",
       "rule_based": "NORMAL",
-      "ml_prediction": "SUSPICIOUS"
+      "triggered_rules": [],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız low_signal senaryosuna göre SUSPICIOUS. 4 başarısız giriş, 0 WEB belirtisi, 11 toplam olay ve 0 yüksek önem vardır. Kural sonucu NORMAL (tetiklenen: hiçbiri); kurallar kesin zaman/eşik ilişkilerine bakar. Random Forest NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir.",
+      "error_type": "FALSE_NEGATIVE"
+    },
+    {
+      "entity": "10.20.0.154",
+      "scenario": "overlap",
+      "features": {
+        "failed_login_count": 2,
+        "web_alert_count": 0,
+        "event_count": 14,
+        "high_severity_count": 0
+      },
+      "actual": "SUSPICIOUS",
+      "rule_based": "NORMAL",
+      "triggered_rules": [],
+      "ml_prediction": "NORMAL",
+      "explanation": "Etiket, bağımsız overlap senaryosuna göre SUSPICIOUS. 2 başarısız giriş, 0 WEB belirtisi, 14 toplam olay ve 0 yüksek önem vardır. Kural sonucu NORMAL (tetiklenen: hiçbiri); kurallar kesin zaman/eşik ilişkilerine bakar. Random Forest NORMAL dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir.",
+      "error_type": "FALSE_NEGATIVE"
+    },
+    {
+      "entity": "10.20.0.71",
+      "scenario": "benign_signature",
+      "features": {
+        "failed_login_count": 1,
+        "web_alert_count": 3,
+        "event_count": 11,
+        "high_severity_count": 3
+      },
+      "actual": "NORMAL",
+      "rule_based": "SUSPICIOUS",
+      "triggered_rules": [
+        "MULTI_SOURCE_ATTACK"
+      ],
+      "ml_prediction": "SUSPICIOUS",
+      "explanation": "Etiket, bağımsız benign_signature senaryosuna göre NORMAL. 1 başarısız giriş, 3 WEB belirtisi, 11 toplam olay ve 3 yüksek önem vardır. Kural sonucu SUSPICIOUS (tetiklenen: MULTI_SOURCE_ATTACK); kurallar kesin zaman/eşik ilişkilerine bakar. Random Forest SUSPICIOUS dedi; yalnızca dört toplulaştırılmış sayıyı kullanır. Aynı sayıların farklı gerçek davranışları temsil edebilmesi ve ML'nin olay sırasını görmemesi bir sınırlılıktır; tahmin olasılığı kesin saldırı kanıtı değildir.",
+      "error_type": "FALSE_POSITIVE"
     }
-  ]
+  ],
+  "log_window_predictions": [
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 0,
+      "event_count": 17,
+      "high_severity_count": 0,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.6083,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6039
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 16,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2961,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 13,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1803,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 14,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1857,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 17,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.3062,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 9,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0069,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0219
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 10,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.012,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0285
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T10:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 6,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0224,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0114
+    },
+    {
+      "entity": "10.10.1.10",
+      "window_start": "2026-09-21T11:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 2,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 14,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1857,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 0,
+      "event_count": 14,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.3778,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.2922
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 17,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.3062,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 17,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.3062,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 10,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.012,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0285
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 10,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.012,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0285
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T10:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 4,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.11",
+      "window_start": "2026-09-21T11:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 2,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 1,
+      "event_count": 5,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2203,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1605
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 3,
+      "web_alert_count": 2,
+      "event_count": 7,
+      "high_severity_count": 2,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.5239,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6191
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 4,
+      "web_alert_count": 1,
+      "event_count": 7,
+      "high_severity_count": 1,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.5419,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.7067
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 3,
+      "event_count": 5,
+      "high_severity_count": 3,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.6293,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6926
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 2,
+      "event_count": 4,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1889,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0875
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 2,
+      "event_count": 4,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2509,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1233
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 5,
+      "web_alert_count": 2,
+      "event_count": 8,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.4378,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.4877
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 1,
+      "event_count": 2,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.127,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1374
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 5,
+      "web_alert_count": 3,
+      "event_count": 8,
+      "high_severity_count": 3,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.6732,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.8317
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 3,
+      "event_count": 3,
+      "high_severity_count": 3,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.7856,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6367
+    },
+    {
+      "entity": "10.10.1.12",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 1,
+      "event_count": 2,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.127,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1374
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 3,
+      "web_alert_count": 2,
+      "event_count": 5,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.4421,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.4103
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 1,
+      "event_count": 3,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2203,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1605
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 1,
+      "event_count": 3,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2203,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1605
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 4,
+      "event_count": 5,
+      "high_severity_count": 4,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.6375,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.5998
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 1,
+      "event_count": 1,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0048,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0085
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 2,
+      "event_count": 3,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1889,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0875
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 2,
+      "event_count": 3,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1889,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0875
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 2,
+      "event_count": 4,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2509,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1233
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 0,
+      "event_count": 1,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1715,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1549
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 2,
+      "event_count": 3,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1889,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0875
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 2,
+      "event_count": 3,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1889,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0875
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T10:50:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 0,
+      "event_count": 1,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1715,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1549
+    },
+    {
+      "entity": "10.10.1.15",
+      "window_start": "2026-09-21T11:00:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 0,
+      "event_count": 1,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1715,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1549
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 4,
+      "web_alert_count": 3,
+      "event_count": 7,
+      "high_severity_count": 3,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.7328,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.8849
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 3,
+      "web_alert_count": 1,
+      "event_count": 4,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.395,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6622
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 1,
+      "event_count": 2,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.127,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1374
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 2,
+      "event_count": 3,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1889,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0875
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 0,
+      "event_count": 2,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1386,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.2035
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 5,
+      "event_count": 6,
+      "high_severity_count": 5,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.6819,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.838
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 1,
+      "event_count": 2,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.127,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1374
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 2,
+      "event_count": 3,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1889,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0875
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 4,
+      "event_count": 5,
+      "high_severity_count": 4,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.6375,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.5998
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 1,
+      "event_count": 3,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2203,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1605
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 1,
+      "event_count": 2,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.127,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1374
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T10:50:00+00:00",
+      "failed_login_count": 3,
+      "web_alert_count": 0,
+      "event_count": 3,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1827,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.3113
+    },
+    {
+      "entity": "10.10.1.20",
+      "window_start": "2026-09-21T11:00:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 0,
+      "event_count": 1,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1715,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1549
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 9,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0069,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0219
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 8,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0106,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0211
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 6,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0224,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0114
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 4,
+      "web_alert_count": 0,
+      "event_count": 18,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.4443,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.2696
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 4,
+      "web_alert_count": 0,
+      "event_count": 18,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.4443,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.2696
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 14,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1857,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 14,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1857,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 13,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1803,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T10:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 4,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.25",
+      "window_start": "2026-09-21T11:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 3,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 10,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.012,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0285
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 10,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.012,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0285
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 14,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1857,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 9,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0069,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0219
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 16,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2961,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 14,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1857,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T10:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 1,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.30",
+      "window_start": "2026-09-21T11:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 3,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 19,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2659,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 20,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.3573,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 20,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.3573,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 11,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0183,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0124
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 8,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0106,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0211
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 16,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2961,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0459
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 9,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0069,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0219
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 10,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.012,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0285
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 13,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1803,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 14,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1857,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0352
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 12,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0406,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0292
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T10:50:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 2,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.40",
+      "window_start": "2026-09-21T11:00:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 0,
+      "event_count": 3,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.0027,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.0113
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T09:00:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 5,
+      "event_count": 7,
+      "high_severity_count": 5,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.7376,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.9219
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T09:10:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 1,
+      "event_count": 2,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.127,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1374
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T09:20:00+00:00",
+      "failed_login_count": 5,
+      "web_alert_count": 2,
+      "event_count": 7,
+      "high_severity_count": 2,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.5641,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6475
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T09:30:00+00:00",
+      "failed_login_count": 3,
+      "web_alert_count": 3,
+      "event_count": 6,
+      "high_severity_count": 3,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.7551,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.9202
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T09:40:00+00:00",
+      "failed_login_count": 0,
+      "web_alert_count": 3,
+      "event_count": 3,
+      "high_severity_count": 3,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.7856,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6367
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T09:50:00+00:00",
+      "failed_login_count": 3,
+      "web_alert_count": 2,
+      "event_count": 5,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.4421,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.4103
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 4,
+      "web_alert_count": 2,
+      "event_count": 6,
+      "high_severity_count": 2,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.4866,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.3613
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T10:10:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 4,
+      "event_count": 5,
+      "high_severity_count": 4,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.6375,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.5998
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T10:20:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 1,
+      "event_count": 3,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2203,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1605
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T10:30:00+00:00",
+      "failed_login_count": 3,
+      "web_alert_count": 1,
+      "event_count": 4,
+      "high_severity_count": 1,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.395,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6622
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T10:40:00+00:00",
+      "failed_login_count": 2,
+      "web_alert_count": 3,
+      "event_count": 5,
+      "high_severity_count": 3,
+      "ml_prediction": "SUSPICIOUS",
+      "suspicious_probability": 0.6293,
+      "xgboost_prediction": "SUSPICIOUS",
+      "xgboost_suspicious_probability": 0.6926
+    },
+    {
+      "entity": "10.10.1.50",
+      "window_start": "2026-09-21T10:50:00+00:00",
+      "failed_login_count": 4,
+      "web_alert_count": 0,
+      "event_count": 4,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.2041,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.2047
+    },
+    {
+      "entity": "172.16.5.20",
+      "window_start": "2026-09-21T10:00:00+00:00",
+      "failed_login_count": 1,
+      "web_alert_count": 0,
+      "event_count": 1,
+      "high_severity_count": 0,
+      "ml_prediction": "NORMAL",
+      "suspicious_probability": 0.1715,
+      "xgboost_prediction": "NORMAL",
+      "xgboost_suspicious_probability": 0.1549
+    }
+  ],
+  "limitations": "Sentetik test sonucu gerçek dünya başarısı değildir. Ham loglarda etiket yoktur; tahminler performans ölçümü değil gösterimdir."
 }

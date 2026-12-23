@@ -1,168 +1,130 @@
-from collections import defaultdict
-from datetime import datetime, timedelta
-from typing import Any, Dict, List
+"""Zaman pencereli korelasyon, alarm tekilleştirme ve açıklanabilir risk."""
+from collections import defaultdict, deque
+from datetime import timedelta
+from pathlib import Path
+
+from .ingest import parse_ts, normalize_timestamp, load_all_events
+
+BRUTE_FORCE_THRESHOLD = 5
+BRUTE_FORCE_WINDOW = 10
+MULTI_SOURCE_WINDOW = 5
+DEDUP_WINDOW = 10
+RISK_WEIGHTS = {"failed_login": 5, "high_severity": 15, "extra_source": 10, "alert": 25}
 
 
-def parse_ts(ts_str: str) -> datetime:
-    return datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-
-
-def deduplicate_alerts(raw_alerts: List[Dict[str, Any]], window_minutes: int = 10) -> List[Dict[str, Any]]:
-    raw_alerts.sort(key=lambda a: parse_ts(a["timestamp"]))
-    deduped: List[Dict[str, Any]] = []
-    last_seen: Dict[tuple, Dict[str, Any]] = {}
+def deduplicate_alerts(raw_alerts, window_minutes=DEDUP_WINDOW):
+    """Aynı kural/IP için ilk alarm zamanından itibaren sabit tekrar penceresi."""
+    if window_minutes < 0:
+        raise ValueError("Tekrar penceresi negatif olamaz")
     window = timedelta(minutes=window_minutes)
-
-    for alert in raw_alerts:
+    deduped, last = [], {}
+    for raw in sorted(raw_alerts, key=lambda a: (parse_ts(a["timestamp"]), a["entity"], a["rule_id"])):
+        alert = dict(raw)
+        timestamp = parse_ts(alert["timestamp"])
+        alert["timestamp"] = normalize_timestamp(alert["timestamp"])
         key = (alert["rule_id"], alert["entity"])
-        current_ts = parse_ts(alert["timestamp"])
-
-        if key in last_seen:
-            prev = last_seen[key]
-            prev_ts = parse_ts(prev["timestamp"])
-            if current_ts - prev_ts <= window:
-                prev["repeat_count"] += 1
-                prev["last_seen"] = alert["timestamp"]
-                continue
-
-        alert["repeat_count"] = 1
-        alert["last_seen"] = alert["timestamp"]
-        deduped.append(alert)
-        last_seen[key] = alert
-
+        previous = last.get(key)
+        if previous is not None and timestamp - parse_ts(previous["timestamp"]) <= window:
+            previous["repeat_count"] += 1
+            previous["last_seen"] = alert["timestamp"]
+        else:
+            alert.update(repeat_count=1, last_seen=alert["timestamp"])
+            deduped.append(alert)
+            last[key] = alert
     return deduped
 
 
-def correlate_events(
-    events: List[Dict[str, Any]],
-    brute_force_threshold: int = 5,
-    brute_force_window_min: int = 10,
-    multi_source_window_min: int = 5,
-    dedup_window_min: int = 10,
-) -> List[Dict[str, Any]]:
-    by_ip: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-    for ev in events:
-        by_ip[ev["entity"]].append(ev)
+def correlate_events(events, brute_force_threshold=BRUTE_FORCE_THRESHOLD,
+                     brute_force_window_min=BRUTE_FORCE_WINDOW,
+                     multi_source_window_min=MULTI_SOURCE_WINDOW,
+                     dedup_window_min=DEDUP_WINDOW):
+    """Her IP bağımsız değerlendirilir. Pencereler sınır dahil kayar."""
+    if brute_force_threshold < 1 or min(brute_force_window_min, multi_source_window_min, dedup_window_min) < 0:
+        raise ValueError("Geçersiz eşik/pencere")
+    by_ip = defaultdict(list)
+    for event in events:
+        by_ip[event["entity"]].append(event)
 
-    raw_alerts: List[Dict[str, Any]] = []
     bf_window = timedelta(minutes=brute_force_window_min)
     ms_window = timedelta(minutes=multi_source_window_min)
+    alerts = []
+    for ip, ip_events in sorted(by_ip.items()):
+        failed = deque()
+        recent_auth = deque()
+        recent_web = deque()
+        for event in sorted(ip_events, key=lambda e: (parse_ts(e["timestamp"]), e["source"], e["event_type"])):
+            now = parse_ts(event["timestamp"])
+            ts = now.isoformat()
+            is_failed = event["source"] == "AUTH" and event["event_type"] == "FAILED_LOGIN"
+            is_web_attack = event["source"] == "WEB" and event["event_type"] == "WEB_ATTACK"
+            while failed and now - failed[0] > bf_window:
+                failed.popleft()
+            while recent_auth and now - recent_auth[0] > ms_window:
+                recent_auth.popleft()
+            while recent_web and now - recent_web[0] > ms_window:
+                recent_web.popleft()
 
-    for ip, ip_events in by_ip.items():
-        ip_events.sort(key=lambda x: parse_ts(x["timestamp"]))
-
-        # Kural 1: Brute Force Tespiti (10 dk içinde 5+ FAILED_LOGIN)
-        failed_logins = [e for e in ip_events if e["event_type"] == "FAILED_LOGIN"]
-        for i in range(len(failed_logins)):
-            start_ts = parse_ts(failed_logins[i]["timestamp"])
-            window_events = [
-                e for e in failed_logins[i:]
-                if parse_ts(e["timestamp"]) - start_ts <= bf_window
-            ]
-            if len(window_events) >= brute_force_threshold:
-                raw_alerts.append({
-                    "rule_id": "BRUTE_FORCE",
-                    "entity": ip,
-                    "timestamp": window_events[-1]["timestamp"],
-                    "severity": "high",
-                    "event_types": ["FAILED_LOGIN"],
-                    "window_minutes": brute_force_window_min,
-                    "threshold": brute_force_threshold,
-                    "reason": f"{brute_force_window_min} dk içinde {len(window_events)} başarısız giriş denemesi tespit edildi.",
-                })
-                break
-
-        # Kural 2: Çok Kaynaklı Şüpheli Aktivite (5 dk içinde WEB_ATTACK + FAILED_LOGIN)
-        web_attacks = [e for e in ip_events if e["event_type"] == "WEB_ATTACK"]
-        for fl in failed_logins:
-            fl_ts = parse_ts(fl["timestamp"])
-            for wa in web_attacks:
-                wa_ts = parse_ts(wa["timestamp"])
-                if abs(fl_ts - wa_ts) <= ms_window:
-                    raw_alerts.append({
-                        "rule_id": "MULTI_SOURCE_ATTACK",
-                        "entity": ip,
-                        "timestamp": max(fl["timestamp"], wa["timestamp"]),
-                        "severity": "high",
-                        "event_types": ["FAILED_LOGIN", "WEB_ATTACK"],
-                        "window_minutes": multi_source_window_min,
-                        "threshold": 2,
-                        "reason": f"{multi_source_window_min} dk içinde aynı IP'den hem FAILED_LOGIN hem WEB_ATTACK görüldü.",
+            if is_failed:
+                failed.append(now)
+                if len(failed) >= brute_force_threshold:
+                    alerts.append({
+                        "rule_id": "BRUTE_FORCE", "entity": ip, "timestamp": ts, "severity": "high",
+                        "event_types": ["FAILED_LOGIN"], "sources": ["AUTH"],
+                        "window_minutes": brute_force_window_min, "threshold": brute_force_threshold,
+                        "reason": f"{brute_force_window_min} dk içinde {len(failed)} başarısız AUTH girişi.",
                     })
-                    break
+            # Her yeni olay yalnızca karşı kaynakta en az bir uygun yakın olay varsa aday alarm üretir.
+            if (is_failed and recent_web) or (is_web_attack and recent_auth):
+                alerts.append({
+                    "rule_id": "MULTI_SOURCE_ATTACK", "entity": ip, "timestamp": ts, "severity": "high",
+                    "event_types": ["FAILED_LOGIN", "WEB_ATTACK"], "sources": ["AUTH", "WEB"],
+                    "window_minutes": multi_source_window_min, "threshold": 2,
+                    "reason": f"{multi_source_window_min} dk içinde aynı IP için AUTH başarısız giriş ve WEB saldırı belirtisi.",
+                })
+            if is_failed:
+                recent_auth.append(now)
+            if is_web_attack:
+                recent_web.append(now)
+    return deduplicate_alerts(alerts, dedup_window_min)
 
-    return deduplicate_alerts(raw_alerts, window_minutes=dedup_window_min)
 
-
-def calculate_risk_scores(events: List[Dict[str, Any]], alerts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    by_ip: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-    for ev in events:
-        by_ip[ev["entity"]].append(ev)
-
-    alerts_by_ip: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-    for al in alerts:
-        alerts_by_ip[al["entity"]].append(al)
-
-    # Ağırlıklar (açıklanabilir ve deterministik)
-    w_failed = 5
-    w_high_sev = 15
-    w_multi_source = 10
-    w_alert = 25
-
-    results: List[Dict[str, Any]] = []
-    for ip, ip_events in by_ip.items():
-        failed_count = sum(1 for e in ip_events if e["event_type"] == "FAILED_LOGIN")
-        high_sev_count = sum(1 for e in ip_events if e["severity"] == "high")
-        sources = sorted({e["source"] for e in ip_events})
-        ip_alerts = alerts_by_ip.get(ip, [])
-        alert_count = len(ip_alerts)
-
-        score_failed = failed_count * w_failed
-        score_high = high_sev_count * w_high_sev
-        score_sources = (len(sources) - 1) * w_multi_source if len(sources) > 1 else 0
-        score_alerts = alert_count * w_alert
-
-        total = min(100, score_failed + score_high + score_sources + score_alerts)
-
-        reasons = []
-        if failed_count > 0:
-            reasons.append(f"{failed_count} başarısız giriş (+{score_failed})")
-        if high_sev_count > 0:
-            reasons.append(f"{high_sev_count} yüksek önem dereceli olay (+{score_high})")
-        if len(sources) > 1:
-            reasons.append(f"{len(sources)} farklı kaynak: {', '.join(sources)} (+{score_sources})")
-        if alert_count > 0:
-            reasons.append(f"{alert_count} korelasyon alarmı (+{score_alerts})")
-        if not reasons:
-            reasons.append("Normal aktivite (+0)")
-
+def calculate_risk_scores(events, alerts):
+    by_ip, alerts_by_ip = defaultdict(list), defaultdict(list)
+    for event in events:
+        by_ip[event["entity"]].append(event)
+    for alert in alerts:
+        alerts_by_ip[alert["entity"]].append(alert)
+    results = []
+    for ip, rows in by_ip.items():
+        failed_count = sum(e["event_type"] == "FAILED_LOGIN" for e in rows)
+        high_count = sum(e["severity"] == "high" for e in rows)
+        sources = sorted({e["source"] for e in rows})
+        n_alerts = len(alerts_by_ip[ip])
+        components = {
+            "failed_login": failed_count * RISK_WEIGHTS["failed_login"],
+            "high_severity": high_count * RISK_WEIGHTS["high_severity"],
+            "extra_source": max(0, len(sources) - 1) * RISK_WEIGHTS["extra_source"],
+            "alert": n_alerts * RISK_WEIGHTS["alert"],
+        }
+        raw_score = sum(components.values())
+        reasons = [
+            f"{failed_count} başarısız giriş × 5 = {components['failed_login']}",
+            f"{high_count} yüksek önem dereceli olay × 15 = {components['high_severity']}",
+            f"{max(0, len(sources)-1)} ek kaynak × 10 = {components['extra_source']}",
+            f"{n_alerts} tekil alarm × 25 = {components['alert']}",
+            f"Toplam {raw_score}; 0–100 sınırı uygulandı.",
+        ]
         results.append({
-            "entity": ip,
-            "risk_score": total,
-            "event_count": len(ip_events),
-            "failed_login_count": failed_count,
-            "high_severity_count": high_sev_count,
-            "sources": sources,
-            "alert_count": alert_count,
+            "entity": ip, "risk_score": min(100, raw_score),
+            "event_count": len(rows), "failed_login_count": failed_count,
+            "high_severity_count": high_count, "sources": sources, "alert_count": n_alerts,
             "reasons": reasons,
         })
-
-    results.sort(key=lambda x: (-x["risk_score"], x["entity"]))
-    return results
+    return sorted(results, key=lambda x: (-x["risk_score"], x["entity"]))
 
 
 if __name__ == "__main__":
-    from pathlib import Path
-    from ingest import load_all_events
-
-    data_path = Path(__file__).resolve().parent.parent / "data"
-    events, _ = load_all_events(data_path)
+    events, _ = load_all_events(Path(__file__).resolve().parent.parent / "data")
     alerts = correlate_events(events)
-    risks = calculate_risk_scores(events, alerts)
-
-    print(f"Üretilen alarm sayısı: {len(alerts)}")
-    for a in alerts:
-        print("ALARM:", a)
-    print("\nEn riskli ilk 3 IP:")
-    for r in risks[:3]:
-        print(r)
+    print("Tekil alarm sayısı:", len(alerts))
+    print("En riskli varlıklar:", calculate_risk_scores(events, alerts)[:3])
